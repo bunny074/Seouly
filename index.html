@@ -96,6 +96,19 @@ h2{font-size:19px;margin:26px 0 12px}
 .thumbs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .thumbs img{width:44px;height:60px;object-fit:cover;border-radius:6px;cursor:pointer;border:1px solid var(--line)}
 .netbar{background:#fff3cd;color:#5b3d00;font-size:12.5px;text-align:center;padding:6px 12px;cursor:default}
+
+.pl{margin-top:14px;border-radius:18px;overflow:hidden;background:#000;position:relative}
+.pv{position:relative;aspect-ratio:16/9;display:flex;align-items:flex-end;justify-content:center;color:#fff;cursor:pointer;user-select:none;-webkit-user-select:none}
+.pv video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.pv .sub{position:relative;background:rgba(0,0,0,.62);padding:4px 14px;border-radius:8px;margin-bottom:18px;max-width:86%;text-align:center;line-height:1.5}
+.bigp{position:absolute;inset:0;margin:auto;width:68px;height:68px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;display:grid;place-items:center;font-size:28px;pointer-events:none;transition:opacity .2s}
+.pl:fullscreen{border-radius:0;display:flex;flex-direction:column}.pl:fullscreen .pv{flex:1;aspect-ratio:auto}
+.pl:-webkit-full-screen{border-radius:0;display:flex;flex-direction:column}.pl:-webkit-full-screen .pv{flex:1;aspect-ratio:auto}
+.pc{background:#1b1030;color:#fff;padding:8px 12px 10px}
+.pc input[type=range]{width:100%;accent-color:#ff9ccb;height:18px;margin:0}
+.pr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
+.pr button{color:#fff;background:rgba(255,255,255,.14);border-radius:99px;padding:5px 12px;font-size:13px;min-width:44px;min-height:34px}
+.pr i{flex:1}.pr #vl{width:80px}.pr span{font-size:12px}
 </style>
 </head>
 <body>
@@ -181,15 +194,15 @@ V.webtoon=id=>{const x=byId(id),p=me()?.prog[id]||0;
  <h2>الفصول</h2><div class="list">${Array.from({length:x.n},(_,i)=>`<button class="item ${p>i+1?'done':''} ${p==i+1?'last':''}" onclick="location.hash='#/read/${id}/${i+1}'"><span>الفصل ${i+1}</span><span>${p>i+1?'✓ قُرئ':p==i+1?'آخر فصل':'‹'}</span></button>`).join('')}</div>`};
 /* مشغّل تجريبي: يُظهر ترجمة عربية متزامنة وحجم خط قابل للتغيير. عند ربط فيديو مرخّص يُستبدل المشهد بعنصر <video> وملف .vtt */
 let timer;
-V.watch=(id,ep)=>{ep=+ep;const x=byId(id),sz=DB.get('fs',20);if(x.eps&&x.eps[ep-1]&&x.eps[ep-1].video)return realWatch(x,ep,x.eps[ep-1]);
- return `<h2>${x.ar} — الحلقة ${ep}</h2><div class="stage" id="stage" style="background:${grad(id+ep)}"><div class="sub" id="sub" style="font-size:${sz}px">اضغط تشغيل لعرض الترجمة العربية</div></div>
- <div class="ctl"><button class="btn" id="pp" onclick="play('${id}',${ep})">▶ تشغيل</button><div class="bar"><div id="pb"></div></div><span style="font-size:13px">حجم الترجمة</span><button class="chip" onclick="fs(-2)">أ-</button><button class="chip" onclick="fs(2)">أ+</button></div>
- <div class="ctl">${ep>1?`<a class="btn alt" href="#/watch/${id}/${ep-1}">الحلقة السابقة</a>`:''}${ep<x.n?`<a class="btn alt" href="#/watch/${id}/${ep+1}">الحلقة التالية</a>`:''}<a class="btn alt" href="#/drama/${id}">كل الحلقات</a></div>
- <p class="note">هذا مشغّل تجريبي بترجمة عربية أصلية. لا يوجد فيديو حقيقي لأنني لا أستطيع إدراج مسلسلات بلا ترخيص. عند حصولك على فيديو وترجمة مرخّصين نضعهما هنا مباشرة.</p>`};
+V.watch=(id,ep)=>{ep=+ep;const x=byId(id),e=x.eps&&x.eps[ep-1],real=!!(e&&e.video);afterRender=()=>initPlayer(x,ep,real);return playerHTML(x,ep,e,real)};
+function playerHTML(x,ep,e,real){const sz=DB.get('fs',20),ext=real&&e.sub&&!e.sub.startsWith('data:');
+ return `<h2>${x.ar} — الحلقة ${ep}</h2><style id="cuecss">video::cue{font-size:${sz}px}</style>
+ <div class="pl" id="pl"><div class="pv" id="pv" style="${real?'':`background:${grad(x.id+ep)}`}">${real?`<video id="vd" playsinline preload="metadata" ${ext?'crossorigin="anonymous"':''} src="${uesc(e.video)}">${e.sub?`<track kind="subtitles" srclang="ar" label="العربية" default src="${uesc(e.sub)}">`:''}</video>`:`<div class="sub" id="sub" style="font-size:${sz}px">اضغط تشغيل لعرض الترجمة العربية</div>`}<div class="bigp" id="bigp">▶</div></div>
+ <div class="pc" dir="ltr"><input type="range" id="sk" min="0" max="1000" value="0" aria-label="شريط التقدم"><div class="pr"><button id="bk" aria-label="رجوع 10 ثوان">−10</button><button id="pp" aria-label="تشغيل أو إيقاف">▶</button><button id="fw" aria-label="تقديم 10 ثوان">+10</button><span id="tm">0:00 / 0:00</span><i></i><button id="mu">صوت</button><input type="range" id="vl" min="0" max="100" value="100" aria-label="مستوى الصوت"><button id="sp" aria-label="سرعة التشغيل">1x</button><button id="fsb" aria-label="ملء الشاشة">⛶</button></div></div></div>
+ <div class="ctl"><span style="font-size:13px">حجم الترجمة</span><button class="chip" onclick="fs(-2)">أ-</button><button class="chip" onclick="fs(2)">أ+</button></div>
+ <div class="ctl">${ep>1?`<a class="btn alt" href="#/watch/${x.id}/${ep-1}">الحلقة السابقة</a>`:''}${ep<x.n?`<a class="btn alt" href="#/watch/${x.id}/${ep+1}">الحلقة التالية</a>`:''}<a class="btn alt" href="#/drama/${x.id}">كل الحلقات</a></div>
+ ${real?'':'<p class="note">هذا مشغّل تجريبي بترجمة عربية أصلية (مدته دقيقة). أضف فيديو مرخّصًا من لوحة الإدارة ليعمل بنفس أزرار التحكم على فيديو حقيقي.</p>'}`}
 function fs(d){const s=Math.min(36,Math.max(14,DB.get('fs',20)+d));DB.set('fs',s);const b=document.getElementById('sub');if(b)b.style.fontSize=s+'px';const c=document.getElementById('cuecss');if(c)c.textContent='video::cue{font-size:'+s+'px}'}
-function play(id,ep){const b=document.getElementById('pp');if(timer){clearInterval(timer);timer=0;b.textContent='▶ تشغيل';return}
- b.textContent='❚❚ إيقاف';let t=0;const tick=()=>{document.getElementById('sub').textContent=subs[Math.floor(t/4)%subs.length];document.getElementById('pb').style.width=Math.min(100,t/24*100)+'%';
- if(t>=24){clearInterval(timer);timer=0;b.textContent='▶ تشغيل';prog(id,ep+1>byId(id).n?ep:ep+1);toast('اكتملت الحلقة وحُفظ تقدمك');return}t++};tick();timer=setInterval(tick,1000);if(t==0)prog(id,ep)}
 const caps=['في سيول، حيث لا ينام أحد قبل الفجر…','سمعتُ خطواتك قبل أن تصل.','لا تنظر خلفك، هذا ما قالته الجدة.','كان الباب مفتوحًا منذ البداية.','هل ستبقى معي حتى النهاية؟'];
 V.read=(id,ch)=>{ch=+ch;const x=byId(id);prog(id,ch);const pg=x.chs&&x.chs[ch-1]&&x.chs[ch-1].pages;
  return `<h2>${x.ar} — الفصل ${ch}</h2><div class="panel">${pg&&pg.length?pg.map(u=>`<img src="${uesc(u)}" loading="lazy" alt="" style="width:100%;display:block">`).join(''):caps.map((c,i)=>`<div class="pn" style="background:${grad(id+ch+i)}"><i style="width:${90+i*25}px;height:${90+i*25}px;top:${10+i*8}px;inset-inline-${i%2?'start':'end'}:-20px"></i><p>${c}</p></div>`).join('')}</div>
@@ -221,11 +234,6 @@ const pop=a=>[...a].sort((x,y)=>(!!y.popular-!!x.popular)||y.rate-x.rate);
 const isAdmin=()=>{const u=me();return !!u&&u.role==='admin'};
 function guard(){if(!isAdmin()){toast('هذه العملية للمدير فقط');throw new Error('forbidden')}}
 function persist(){try{DB.set('items',items);return true}catch(e){toast('المساحة ممتلئة. استخدم روابط بدل رفع الصور');return false}}
-function realWatch(x,ep,e){const sz=DB.get('fs',20),ext=e.sub&&!e.sub.startsWith('data:');
- return `<h2>${x.ar} — الحلقة ${ep}</h2><style id="cuecss">video::cue{font-size:${sz}px}</style>
- <video controls playsinline ${ext?'crossorigin="anonymous"':''} src="${uesc(e.video)}" style="width:100%;aspect-ratio:16/9;background:#000;border-radius:18px;margin-top:14px" onplay="prog('${x.id}',${ep})" onended="prog('${x.id}',${Math.min(ep+1,x.n)});toast('اكتملت الحلقة وحُفظ تقدمك')">${e.sub?`<track kind="subtitles" srclang="ar" label="العربية" default src="${uesc(e.sub)}">`:''}</video>
- <div class="ctl"><span style="font-size:13px">حجم الترجمة</span><button class="chip" onclick="fs(-2)">أ-</button><button class="chip" onclick="fs(2)">أ+</button></div>
- <div class="ctl">${ep>1?`<a class="btn alt" href="#/watch/${x.id}/${ep-1}">الحلقة السابقة</a>`:''}${ep<x.n?`<a class="btn alt" href="#/watch/${x.id}/${ep+1}">الحلقة التالية</a>`:''}<a class="btn alt" href="#/drama/${x.id}">كل الحلقات</a></div>`}
 const denied0=()=>{const none=!Object.values(users()).some(u=>u.role=='admin');
  return `<div class="empty">هذه الصفحة للمديرين فقط.<br><br>${!cur?'<a class="btn" href="#/auth">تسجيل الدخول</a>':none?'<p>لا يوجد مدير بعد في هذه النسخة.</p><br><button class="btn" onclick="claimAdmin()">اجعل حسابي مديرًا</button>':''}</div>`};
 function claimAdmin(){const us=users();if(!cur||Object.values(us).some(u=>u.role=='admin'))return toast('غير متاح');us[cur].role='admin';DB.set('users',us);route()}
@@ -380,13 +388,57 @@ async function importLocal(){guard();if(!confirm('رفع المحتوى المح
  let ok=0;for(const x of LOCAL){if(await cloudSave(JSON.parse(JSON.stringify(x))))ok++}
  toast('تم رفع '+ok+' من '+LOCAL.length);try{await loadItems()}catch(e){toast(cerr(e))}route()}
 
+
+let PL=null,afterRender=null;
+class VM{constructor(){this.currentTime=0;this.duration=60;this.paused=true;this.playbackRate=1;this.volume=1;this.muted=false;this.ls={};this.iv=0}
+ on(e,f){(this.ls[e]=this.ls[e]||[]).push(f)}emit(e){(this.ls[e]||[]).forEach(f=>f())}
+ play(){if(!this.paused)return;if(this.currentTime>=this.duration)this.currentTime=0;this.paused=false;this.last=Date.now();
+  this.iv=setInterval(()=>{const n=Date.now();this.currentTime=Math.min(this.duration,this.currentTime+(n-this.last)/1000*this.playbackRate);this.last=n;this.emit('timeupdate');if(this.currentTime>=this.duration){this.pause();this.emit('ended')}},200);this.emit('play')}
+ pause(){if(this.paused)return;this.paused=true;clearInterval(this.iv);this.emit('pause')}
+ stop(){clearInterval(this.iv)}}
+function initPlayer(x,ep,real){const $=i=>document.getElementById(i),pl=$('pl'),pv=$('pv');
+ const m=real?$('vd'):new VM(),on=(e,f)=>m.addEventListener?m.addEventListener(e,f):m.on(e,f);
+ const dur=()=>isFinite(m.duration)&&m.duration>0?m.duration:0;
+ const f2=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+ let drag=false;
+ const upd=()=>{const d=dur();if(!drag)$('sk').value=d?m.currentTime/d*1000:0;$('tm').textContent=f2(m.currentTime)+' / '+f2(d);
+  if(!real&&(m.currentTime>0||!m.paused))$('sub').textContent=subs[Math.floor(m.currentTime/4)%subs.length]};
+ const st=()=>{$('pp').textContent=m.paused?'▶':'❚❚';$('bigp').style.opacity=m.paused?1:0};
+ const seek=t=>{const d=dur();m.currentTime=Math.min(d||t,Math.max(0,t));upd()};
+ const tog=()=>{if(m.paused){const r=m.play();if(r&&r.catch)r.catch(()=>toast('تعذر التشغيل'))}else m.pause()};
+ on('timeupdate',upd);on('loadedmetadata',upd);on('durationchange',upd);
+ on('play',()=>{st();prog(x.id,ep)});on('pause',st);
+ on('ended',()=>{st();prog(x.id,Math.min(ep+1,x.n));toast('اكتملت الحلقة وحُفظ تقدمك')});
+ if(real)m.addEventListener('error',()=>toast('تعذر تحميل الفيديو. تحقق من الرابط'));
+ $('pp').onclick=tog;$('bk').onclick=()=>seek(m.currentTime-10);$('fw').onclick=()=>seek(m.currentTime+10);
+ $('sk').oninput=e=>{drag=true;const d=dur();$('tm').textContent=f2(e.target.value/1000*d)+' / '+f2(d)};
+ $('sk').onchange=e=>{seek(e.target.value/1000*dur());drag=false};
+ $('vl').oninput=e=>{m.volume=e.target.value/100;m.muted=false;$('mu').textContent='صوت'};
+ $('mu').onclick=()=>{m.muted=!m.muted;$('mu').textContent=m.muted?'كتم':'صوت'};
+ const sp=[1,1.25,1.5,2,0.75];let si=0;
+ $('sp').onclick=()=>{si=(si+1)%sp.length;m.playbackRate=sp[si];$('sp').textContent=sp[si]+'x'};
+ const isFs=()=>document.fullscreenElement||document.webkitFullscreenElement;
+ $('fsb').onclick=()=>{if(isFs()){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}
+  else{const r=pl.requestFullscreen||pl.webkitRequestFullscreen;
+   if(r){Promise.resolve(r.call(pl)).then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(_){}}).catch(()=>{})}
+   else if(real&&m.webkitEnterFullscreen)m.webkitEnterFullscreen()}};
+ let ct=0;pv.onclick=()=>{clearTimeout(ct);ct=setTimeout(tog,250)};
+ pv.ondblclick=e=>{clearTimeout(ct);const r=pv.getBoundingClientRect();seek(m.currentTime+(e.clientX>r.left+r.width/2?10:-10))};
+ const kd=e=>{if(e.target.tagName=='INPUT'||e.target.tagName=='TEXTAREA'||e.target.tagName=='SELECT')return;
+  if(e.code=='Space'){if(e.target.tagName=='BUTTON')return;e.preventDefault();tog()}
+  else if(e.key=='ArrowRight')seek(m.currentTime+10);else if(e.key=='ArrowLeft')seek(m.currentTime-10);
+  else if(e.key=='f'||e.key=='F')$('fsb').click();else if(e.key=='m'||e.key=='M')$('mu').click()};
+ document.addEventListener('keydown',kd);
+ PL={stop(){document.removeEventListener('keydown',kd);if(m.pause)m.pause();if(m.stop)m.stop()}};
+ st();upd()}
+
 /* ===== التوجيه ===== */
 const tabs=[['','⌂','الرئيسية'],['dramas','▶','المسلسلات'],['webtoons','❒','الويب تون'],['favs','♥','المفضلة'],['profile','☺','حسابي']];
-function route(){if(timer){clearInterval(timer);timer=0}
+function route(){if(timer){clearInterval(timer);timer=0}if(PL){PL.stop();PL=null}
  const [r,...a]=(location.hash.slice(2)||'').split('/');const k=r||'home';
  const map={home:'',dramas:'dramas',drama:'dramas',watch:'dramas',webtoons:'webtoons',webtoon:'webtoons',read:'webtoons',favs:'favs',profile:'profile',auth:'profile',admin:'profile'};
  const fn=V[k]||V.home;if(['drama','webtoon','watch','read'].includes(k)&&!byId(a[0]))return location.hash='#/';
- document.getElementById('adm').style.display=isAdmin()?'grid':'none';netBar();document.getElementById('app').innerHTML=fn(...a);window.scrollTo(0,0);
+ document.getElementById('adm').style.display=isAdmin()?'grid':'none';netBar();afterRender=null;document.getElementById('app').innerHTML=fn(...a);if(afterRender){const f=afterRender;afterRender=null;f()}window.scrollTo(0,0);
  document.getElementById('nav').innerHTML=tabs.map(t=>`<a href="#/${t[0]}" class="${map[k]==t[0]?'on':''}"><b>${t[1]}</b>${t[2]}</a>`).join('')}
 addEventListener('hashchange',route);route();initCloud().then(route);
 setTimeout(()=>{const s=document.getElementById('splash');s.style.opacity=0;setTimeout(()=>s.remove(),500)},1400);
